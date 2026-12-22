@@ -37,21 +37,57 @@
       </div>
     </section>
 
-    <section class="search-section">
-      <input id="r-search" type="text" placeholder="🔍 ค้นหาช่องทีวีหรือเลขช่อง..." autocomplete="off" />
-      <div id="r-categories" class="r-categories">
-        <button class="r-cat-tab active" data-cat="ทั้งหมด">ทั้งหมด</button>
-        <button class="r-cat-tab" data-cat="ข่าวสาร">ข่าวสาร</button>
-        <button class="r-cat-tab" data-cat="บันเทิง">บันเทิง</button>
-        <button class="r-cat-tab" data-cat="กีฬา">กีฬา</button>
-        <button class="r-cat-tab" data-cat="ทั่วไป">ทั่วไป</button>
-        <button class="r-cat-tab" data-cat="YouTube Live">YouTube Live</button>
-      </div>
-    </section>
+    <div class="r-mode-tabs">
+      <button id="r-mode-tv" class="r-mode-tab active">📺 ช่องทีวี</button>
+      <button id="r-mode-yt" class="r-mode-tab">▶️ ค้นหา YouTube</button>
+    </div>
 
-    <section id="r-channels" class="r-channels">
-      <!-- Populated dynamically -->
-    </section>
+    <div id="r-tv-panel">
+      <section class="search-section">
+        <input id="r-search" type="text" placeholder="🔍 ค้นหาช่องทีวีหรือเลขช่อง..." autocomplete="off" />
+        <div id="r-categories" class="r-categories">
+          <button class="r-cat-tab active" data-cat="ทั้งหมด">ทั้งหมด</button>
+          <button class="r-cat-tab" data-cat="ข่าวสาร">ข่าวสาร</button>
+          <button class="r-cat-tab" data-cat="บันเทิง">บันเทิง</button>
+          <button class="r-cat-tab" data-cat="กีฬา">กีฬา</button>
+          <button class="r-cat-tab" data-cat="ทั่วไป">ทั่วไป</button>
+          <button class="r-cat-tab" data-cat="YouTube Live">YouTube Live</button>
+        </div>
+      </section>
+
+      <section id="r-channels" class="r-channels">
+        <!-- Populated dynamically -->
+      </section>
+    </div>
+
+    <div id="r-yt-panel" class="hidden">
+      <section class="search-section">
+        <form id="r-yt-form" class="r-yt-row">
+          <input id="r-yt-input" type="text" placeholder="ค้นหา YouTube เพื่อเปิดบนทีวี..." autocomplete="off" />
+          <button type="submit" class="r-yt-btn">ค้นหา</button>
+        </form>
+        <label class="r-yt-live">
+          <input id="r-yt-live-only" type="checkbox" checked />
+          <span>ค้นหาเฉพาะไลฟ์สด (Live)</span>
+        </label>
+        <div id="r-yt-presets" class="r-categories">
+          <button type="button" class="r-cat-tab" data-query="ข่าวสด ไทย ล่าสุด" data-th-query="ข่าวสด ไทย ล่าสุด">🔴 ข่าวสดไทย</button>
+          <button type="button" class="r-cat-tab" data-query="world news live" data-th-query="ข่าวต่างประเทศ สด ไทย">🌍 ข่าวต่างประเทศ</button>
+          <button type="button" class="r-cat-tab" data-query="lofi hip hop radio live" data-th-query="เพลงชิล ฟังสบาย ไลฟ์สด ไทย">🎵 เพลงชิล</button>
+          <button type="button" class="r-cat-tab" data-query="NASA space live" data-th-query="อวกาศ วิทยาศาสตร์ สด ไทย">🚀 อวกาศ</button>
+          <button type="button" class="r-cat-tab" data-query="wildlife nature cam live" data-th-query="ธรรมชาติ สัตว์โลก สด ไทย">🦁 ธรรมชาติ</button>
+          <button type="button" class="r-cat-tab" data-query="sports live" data-th-query="กีฬา สด ไทย">⚽ กีฬา</button>
+          <button type="button" class="r-cat-tab" data-query="gaming live" data-th-query="เกม สตรีม สด ไทย">🎮 เกม</button>
+          <button type="button" class="r-cat-tab" data-query="stock market crypto live" data-th-query="หุ้น คริปโต การเงิน ไลฟ์สด">📈 หุ้น/คริปโต</button>
+          <button type="button" class="r-cat-tab" data-query="live webcam city view" data-th-query="ท่องเที่ยว ไทย สด">✈️ วิวรอบโลก</button>
+          <button type="button" class="r-cat-tab" data-query="ฟังธรรม สวดมนต์" data-th-query="ฟังธรรม สวดมนต์ สด">🙏 ธรรมะ</button>
+        </div>
+      </section>
+
+      <section id="r-yt-results" class="r-yt-results">
+        <p class="r-yt-empty">พิมพ์คำค้นหาหรือเลือกหมวดหมู่ด้านบน เพื่อส่งไปเล่นบนหน้าจอทีวีทันที</p>
+      </section>
+    </div>
   </div>
 
   <script src="/remote.js"></script>

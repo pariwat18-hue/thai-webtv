@@ -4,6 +4,7 @@ const roomId = (params.get('room') || 'default').trim();
 const rState = {
   channels: [],
   currentChannelId: null,
+  currentTitle: null,
   activeCategory: 'ทั้งหมด',
   volume: 80,
   muted: false,
@@ -21,7 +22,16 @@ const rEls = {
   rVolume: document.getElementById('r-volume'),
   rSearch: document.getElementById('r-search'),
   rCategories: document.getElementById('r-categories'),
-  rChannels: document.getElementById('r-channels')
+  rChannels: document.getElementById('r-channels'),
+  rModeTv: document.getElementById('r-mode-tv'),
+  rModeYt: document.getElementById('r-mode-yt'),
+  rTvPanel: document.getElementById('r-tv-panel'),
+  rYtPanel: document.getElementById('r-yt-panel'),
+  rYtForm: document.getElementById('r-yt-form'),
+  rYtInput: document.getElementById('r-yt-input'),
+  rYtLiveOnly: document.getElementById('r-yt-live-only'),
+  rYtPresets: document.getElementById('r-yt-presets'),
+  rYtResults: document.getElementById('r-yt-results')
 };
 
 rEls.roomPill.textContent = `ห้อง ${roomId}`;
@@ -36,6 +46,9 @@ function updateNowPlayingUI() {
   if (ch) {
     rEls.npNum.textContent = ch.number;
     rEls.npName.textContent = ch.name;
+  } else if (rState.currentTitle) {
+    rEls.npNum.textContent = 'YT';
+    rEls.npName.textContent = rState.currentTitle;
   }
   rEls.rVolume.value = rState.volume;
   rEls.rMute.textContent = rState.muted ? '🔇 ปิดเสียง' : '🔊 เสียง';
@@ -102,6 +115,7 @@ function connectRemotePeer() {
     conn.on('data', (msg) => {
       if (msg && msg.type === 'state' && msg.payload) {
         rState.currentChannelId = msg.payload.currentChannelId;
+        rState.currentTitle = msg.payload.currentTitle || null;
         rState.volume = msg.payload.volume ?? rState.volume;
         rState.muted = msg.payload.muted ?? rState.muted;
         updateNowPlayingUI();
@@ -147,10 +161,99 @@ rEls.rSearch.addEventListener('input', (e) => {
 rEls.rCategories.addEventListener('click', (e) => {
   const btn = e.target.closest('.r-cat-tab');
   if (!btn) return;
-  document.querySelectorAll('.r-cat-tab').forEach((t) => t.classList.remove('active'));
+  rEls.rCategories.querySelectorAll('.r-cat-tab').forEach((t) => t.classList.remove('active'));
   btn.classList.add('active');
   rState.activeCategory = btn.dataset.cat;
   renderRemoteChannels();
+});
+
+function setRemoteMode(mode) {
+  const isYt = mode === 'yt';
+  rEls.rModeTv.classList.toggle('active', !isYt);
+  rEls.rModeYt.classList.toggle('active', isYt);
+  rEls.rTvPanel.classList.toggle('hidden', isYt);
+  rEls.rYtPanel.classList.toggle('hidden', !isYt);
+}
+
+async function runRemoteYouTubeSearch(query, thQuery = '') {
+  const q = query.trim();
+  const thq = thQuery.trim();
+  if (!q && !thq) return;
+  const liveOnly = rEls.rYtLiveOnly.checked ? '1' : '0';
+  rEls.rYtResults.innerHTML = '<p class="r-yt-empty">กำลังค้นหาจาก YouTube...</p>';
+
+  try {
+    const resp = await fetch(
+      `/api/youtube-search?q=${encodeURIComponent(q)}&thq=${encodeURIComponent(thq)}&live=${liveOnly}`
+    );
+    const data = await resp.json();
+    const results = data.results || [];
+
+    if (results.length === 0) {
+      rEls.rYtResults.innerHTML = '<p class="r-yt-empty">ไม่พบผลลัพธ์ ลองเปลี่ยนคำค้นหาหรือเอา "เฉพาะไลฟ์สด" ออกครับ</p>';
+      return;
+    }
+
+    rEls.rYtResults.innerHTML = '';
+    for (const item of results) {
+      const card = document.createElement('button');
+      card.className = 'r-yt-card';
+      card.onclick = () => {
+        rEls.rYtResults.querySelectorAll('.r-yt-card').forEach((c) => c.classList.remove('active'));
+        card.classList.add('active');
+        sendCommand('playYoutube', item);
+      };
+
+      const thumb = document.createElement('div');
+      thumb.className = 'r-yt-thumb';
+      const img = document.createElement('img');
+      img.src = item.thumbnail;
+      img.alt = item.title;
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      const badge = document.createElement('span');
+      badge.className = `r-yt-badge${item.isLive ? ' live' : ''}`;
+      badge.textContent = item.isLive ? '● LIVE' : item.duration || 'VIDEO';
+      thumb.append(img, badge);
+
+      const info = document.createElement('div');
+      info.className = 'r-yt-info';
+      const title = document.createElement('div');
+      title.className = 'r-yt-title';
+      title.textContent = item.title;
+      const sub = document.createElement('div');
+      sub.className = 'r-yt-sub';
+      const regionLabel = item.region === 'TH' ? '🇹🇭 ไทย' : '🌐 ต่างประเทศ';
+      sub.textContent = `${regionLabel} • ${item.channel || 'YouTube'}`;
+      info.append(title, sub);
+
+      card.append(thumb, info);
+      rEls.rYtResults.appendChild(card);
+    }
+  } catch {
+    rEls.rYtResults.innerHTML = '<p class="r-yt-empty">เกิดข้อผิดพลาดในการค้นหา กรุณาลองใหม่</p>';
+  }
+}
+
+rEls.rModeTv.onclick = () => setRemoteMode('tv');
+rEls.rModeYt.onclick = () => setRemoteMode('yt');
+
+rEls.rYtForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  rEls.rYtPresets.querySelectorAll('.r-cat-tab').forEach((t) => t.classList.remove('active'));
+  runRemoteYouTubeSearch(rEls.rYtInput.value);
+});
+
+rEls.rYtPresets.addEventListener('click', (e) => {
+  const btn = e.target.closest('.r-cat-tab');
+  if (!btn) return;
+  rEls.rYtPresets.querySelectorAll('.r-cat-tab').forEach((t) => t.classList.remove('active'));
+  btn.classList.add('active');
+  const q = btn.dataset.query || '';
+  const thq = btn.dataset.thQuery || '';
+  rEls.rYtInput.value = q;
+  rEls.rYtLiveOnly.checked = true;
+  runRemoteYouTubeSearch(q, thq);
 });
 
 initRemote();

@@ -465,6 +465,7 @@ function updateRemoteCountUI() {
 function getTvStatePayload() {
   return {
     currentChannelId: state.currentChannel?.id || null,
+    currentTitle: state.currentChannel ? null : els.osdName.textContent,
     volume: state.volume,
     muted: state.muted
   };
@@ -499,6 +500,8 @@ function handleRemoteCommand(msg) {
     broadcastTvState();
   } else if (action === 'switchSource') {
     switchSourceManual();
+  } else if (action === 'playYoutube' && payload?.embedUrl) {
+    playYouTubeSearchResult(payload);
   }
 }
 
@@ -631,6 +634,7 @@ function playYouTubeSearchResult(item) {
   showYoutubeMode(item.embedUrl);
   flashOsd();
   renderChannelLists();
+  broadcastTvState();
 }
 
 async function runYouTubeSearch(query, thQuery = '') {
