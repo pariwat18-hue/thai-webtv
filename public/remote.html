@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thai WebTV Remote — รีโมทมือถือ</title>
+  <link rel="stylesheet" href="/remote.css" />
+  <script src="/vendor/peerjs.min.js"></script>
+</head>
+<body>
+  <div class="remote-app">
+    <header class="remote-header">
+      <div>
+        <h1>📺 รีโมท Thai WebTV</h1>
+        <p id="conn-status" class="conn-status">กำลังเชื่อมต่อ...</p>
+      </div>
+      <span id="room-pill" class="room-pill">----</span>
+    </header>
+
+    <section class="now-playing-card">
+      <div class="np-label">กำลังเล่นบนทีวี</div>
+      <div class="np-row">
+        <span id="np-num" class="np-num">--</span>
+        <span id="np-name" class="np-name">รอข้อมูลจากทีวี...</span>
+      </div>
+
+      <div class="remote-pad">
+        <button id="r-prev" class="pad-btn">⏮ ช่องก่อน</button>
+        <button id="r-mute" class="pad-btn">🔊 เสียง</button>
+        <button id="r-next" class="pad-btn">ช่องถัดไป ⏭</button>
+      </div>
+
+      <div class="vol-row">
+        <span>🔈</span>
+        <input id="r-volume" type="range" min="0" max="100" value="80" />
+        <button id="r-source" class="source-btn">🔁 สลับแหล่งสัญญาณ</button>
+      </div>
+    </section>
+
+    <section class="search-section">
+      <input id="r-search" type="text" placeholder="🔍 ค้นหาช่องทีวีหรือเลขช่อง..." autocomplete="off" />
+      <div id="r-categories" class="r-categories">
+        <button class="r-cat-tab active" data-cat="ทั้งหมด">ทั้งหมด</button>
+        <button class="r-cat-tab" data-cat="ข่าวสาร">ข่าวสาร</button>
+        <button class="r-cat-tab" data-cat="บันเทิง">บันเทิง</button>
+        <button class="r-cat-tab" data-cat="กีฬา">กีฬา</button>
+        <button class="r-cat-tab" data-cat="ทั่วไป">ทั่วไป</button>
+        <button class="r-cat-tab" data-cat="YouTube Live">YouTube Live</button>
+      </div>
+    </section>
+
+    <section id="r-channels" class="r-channels">
+      <!-- Populated dynamically -->
+    </section>
+  </div>
+
+  <script src="/remote.js"></script>
+</body>
+</html>

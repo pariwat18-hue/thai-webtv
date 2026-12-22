@@ -1,0 +1,17 @@
+{
+  "name": "thai-webtv",
+  "version": "1.0.0",
+  "description": "Thai Digital & Online WebTV with Hybrid Auto-Sync Streams, Fullscreen Channel Dock, and QR Code Mobile Remote",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "hls.js": "^1.5.18",
+    "peerjs": "^1.5.5",
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  }
+}

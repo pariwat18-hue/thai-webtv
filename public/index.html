@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thai WebTV — ดูทีวีออนไลน์ระบบผสมอัตโนมัติ</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="/vendor/hls.min.js"></script>
+  <script src="/vendor/peerjs.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">📺</div>
+        <div>
+          <h1>Thai WebTV</h1>
+          <p class="subtitle" id="sync-status">กำลังซิงค์รายการช่องอัตโนมัติ...</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-sync" class="btn btn-secondary" title="อัปเดตรายการสตรีมล่าสุด">
+          <span class="icon">🔄</span>
+          <span>อัปเดตสตรีม</span>
+        </button>
+        <button id="btn-qr" class="btn btn-primary" title="เปิด QR Code เพื่อใช้มือถือเป็นรีโมท">
+          <span class="icon">📱</span>
+          <span>รีโมท QR Code</span>
+          <span id="remote-badge" class="badge hidden">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content: Large TV Screen + Channel List -->
+    <main class="main-layout">
+      <!-- Large TV Player Stage -->
+      <section class="player-column">
+        <div id="player-stage" class="player-stage" tabindex="0">
+          <!-- HLS Video Player -->
+          <video id="tv-video" playsinline autoplay></video>
+
+          <!-- YouTube Live Fallback Player -->
+          <iframe
+            id="tv-youtube"
+            class="hidden"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"
+          ></iframe>
+
+          <!-- Loading / Status Overlay -->
+          <div id="player-overlay" class="player-overlay hidden">
+            <div class="spinner" id="overlay-spinner"></div>
+            <p id="overlay-message">กำลังเชื่อมต่อสตรีม...</p>
+            <a id="overlay-official-btn" href="#" target="_blank" rel="noopener" class="btn btn-primary btn-sm hidden">
+              เปิดดูผ่านเว็บทางการของช่อง ↗
+            </a>
+          </div>
+
+          <!-- Top-Left Channel OSD -->
+          <div id="channel-osd" class="channel-osd">
+            <span id="osd-number" class="osd-number">--</span>
+            <div class="osd-meta">
+              <div class="osd-title-row">
+                <span id="osd-name" class="osd-name">เลือกช่องเพื่อรับชม</span>
+                <span class="live-pill">● LIVE</span>
+              </div>
+              <div id="osd-source" class="osd-source">ระบบผสมอัตโนมัติ</div>
+            </div>
+          </div>
+
+          <!-- Fullscreen Mouse-Move Bottom Channel Dock -->
+          <div id="fullscreen-dock" class="fullscreen-dock">
+            <div class="dock-controls-row">
+              <div class="dock-now-playing">
+                <span id="dock-ch-num" class="dock-num">--</span>
+                <span id="dock-ch-name" class="dock-name">เลือกช่องรายการ</span>
+                <span id="dock-source-badge" class="source-chip">Auto</span>
+              </div>
+
+              <div class="dock-buttons">
+                <button id="dock-prev" class="icon-btn" title="ช่องก่อนหน้า (ลูกศรขึ้น)">⏮</button>
+                <button id="dock-next" class="icon-btn" title="ช่องถัดไป (ลูกศรลง)">⏭</button>
+                <button id="dock-mute" class="icon-btn" title="ปิด/เปิดเสียง">🔊</button>
+                <input id="dock-volume" type="range" min="0" max="100" value="80" class="volume-slider" title="ระดับเสียง" />
+                <button id="dock-switch-source" class="btn-chip" title="สลับแหล่งสตรีมสำรอง">สลับแหล่งสัญญาณ</button>
+                <button id="dock-qr" class="btn-chip" title="QR Code รีโมท">📱 รีโมท</button>
+                <button id="dock-exit-fs" class="icon-btn" title="ออกจากเต็มจอ (Esc)">✕</button>
+              </div>
+            </div>
+
+            <div id="dock-channel-strip" class="dock-channel-strip">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Standard Control Bar (visible when not fullscreen) -->
+        <div class="player-bar">
+          <div class="player-bar-left">
+            <button id="btn-prev" class="btn btn-icon" title="ช่องก่อนหน้า">⏮</button>
+            <button id="btn-next" class="btn btn-icon" title="ช่องถัดไป">⏭</button>
+            <button id="btn-mute" class="btn btn-icon" title="ปิด/เปิดเสียง">🔊</button>
+            <input id="volume-slider" type="range" min="0" max="100" value="80" class="volume-slider" title="ระดับเสียง" />
+          </div>
+
+          <div class="player-bar-right">
+            <button id="btn-switch-source" class="btn btn-secondary btn-sm" title="สลับระหว่าง HLS และ YouTube Live">
+              🔁 สลับแหล่งสัญญาณ
+            </button>
+            <button id="btn-fullscreen" class="btn btn-primary btn-sm" title="ดูแบบเต็มจอ (กด F)">
+              ⛶ เต็มจอ
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Channel List Sidebar -->
+      <aside class="channel-sidebar">
+        <div class="sidebar-mode-tabs">
+          <button id="mode-tv" class="mode-tab active">📺 ช่องทีวี</button>
+          <button id="mode-yt" class="mode-tab">▶️ ค้นหา YouTube</button>
+        </div>
+
+        <div id="tv-panel" class="sidebar-panel">
+          <div class="sidebar-header">
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input id="channel-search" type="text" placeholder="ค้นหาชื่อช่อง หรือเลขช่อง..." autocomplete="off" />
+            </div>
+            <div id="category-tabs" class="category-tabs">
+              <button class="cat-tab active" data-cat="ทั้งหมด">ทั้งหมด</button>
+              <button class="cat-tab" data-cat="ข่าวสาร">ข่าวสาร</button>
+              <button class="cat-tab" data-cat="บันเทิง">บันเทิง</button>
+              <button class="cat-tab" data-cat="กีฬา">กีฬา</button>
+              <button class="cat-tab" data-cat="ทั่วไป">ทั่วไป</button>
+              <button class="cat-tab" data-cat="YouTube Live">YouTube Live</button>
+            </div>
+          </div>
+
+          <div id="channel-list" class="channel-list">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <div id="yt-panel" class="sidebar-panel hidden">
+          <div class="sidebar-header">
+            <form id="yt-search-form" class="yt-search-row">
+              <input id="yt-search-input" type="text" placeholder="ค้นหา YouTube (ข่าว, สารคดี, เพลง...)" autocomplete="off" />
+              <button type="submit" class="btn btn-primary btn-sm">ค้นหา</button>
+            </form>
+            <label class="yt-live-filter">
+              <input id="yt-live-only" type="checkbox" checked />
+              <span>ค้นหาเฉพาะไลฟ์สด (Live)</span>
+            </label>
+            <div id="yt-preset-cats" class="yt-preset-cats">
+              <button type="button" class="yt-preset-chip" data-query="ข่าวสด ไทย ล่าสุด" data-th-query="ข่าวสด ไทย ล่าสุด">🔴 ข่าวสดไทย</button>
+              <button type="button" class="yt-preset-chip" data-query="world news live" data-th-query="ข่าวต่างประเทศ สด ไทย">🌍 ข่าวต่างประเทศ</button>
+              <button type="button" class="yt-preset-chip" data-query="lofi hip hop radio live" data-th-query="เพลงชิล ฟังสบาย ไลฟ์สด ไทย">🎵 เพลงชิล / Lo-Fi</button>
+              <button type="button" class="yt-preset-chip" data-query="NASA space live" data-th-query="อวกาศ วิทยาศาสตร์ สด ไทย">🚀 อวกาศ</button>
+              <button type="button" class="yt-preset-chip" data-query="wildlife nature cam live" data-th-query="ธรรมชาติ สัตว์โลก สด ไทย">🦁 ธรรมชาติ / สัตว์</button>
+              <button type="button" class="yt-preset-chip" data-query="sports live" data-th-query="กีฬา สด ไทย">⚽ กีฬา</button>
+              <button type="button" class="yt-preset-chip" data-query="gaming live" data-th-query="เกม สตรีม สด ไทย">🎮 เกม / อีสปอร์ต</button>
+              <button type="button" class="yt-preset-chip" data-query="stock market crypto live" data-th-query="หุ้น คริปโต การเงิน ไลฟ์สด">📈 การเงิน / หุ้น</button>
+              <button type="button" class="yt-preset-chip" data-query="live webcam city view" data-th-query="ท่องเที่ยว ไทย สด">✈️ วิวรอบโลก</button>
+              <button type="button" class="yt-preset-chip" data-query="ฟังธรรม สวดมนต์" data-th-query="ฟังธรรม สวดมนต์ สด">🙏 ธรรมะ / สมาธิ</button>
+            </div>
+          </div>
+          <div id="yt-results" class="yt-results">
+            <p class="yt-empty">พิมพ์คำค้นหาแล้วกด "ค้นหา" เพื่อดูวิดีโอหรือไลฟ์สดจาก YouTube บนจอทีวีได้เลย</p>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- QR Code Remote Modal -->
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="qr-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📱 รีโมทควบคุมผ่านมือถือ</h2>
+        <button id="qr-close" class="icon-btn" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="qr-desc">สแกน QR Code ด้วยกล้องมือถือเพื่อเปลี่ยนช่องและควบคุมทีวีได้ทันที (รองรับทั้ง Wi-Fi และ 4G/5G)</p>
+        <div class="qr-box">
+          <img id="qr-image" alt="QR Code สำหรับเชื่อมต่อรีโมทมือถือ" />
+        </div>
+        <div class="qr-meta">
+          <div class="room-pill">รหัสห้อง: <strong id="room-code">----</strong></div>
+          <a id="remote-link" href="#" target="_blank" class="remote-link">กำลังสร้างลิงก์...</a>
+          <p id="qr-connected-text" class="qr-connected">ยังไม่มีรีโมทเชื่อมต่อ</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
